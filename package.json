@@ -7,8 +7,7 @@
     "nodemailer": "^7.0.13",
     "pdfjs-dist": "^5.7.284",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "tesseract.js": "^7.0.0"
+    "react-dom": "^19.3.1"
   },
   "name": "bni-topaz-site",
   "private": true,
