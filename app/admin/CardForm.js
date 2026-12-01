@@ -169,6 +169,9 @@ export default function CardForm({ member, card, setCard, photo, setPhoto, logo,
             <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ""; if (f) onUploadCard(f); }} />
           </label>
         )}
+        {onUploadCard && (
+          <small className="muted">올리면 명함의 이름·연락처·주소를 읽어 위 빈칸에 자동으로 채웁니다 (확인 필요)</small>
+        )}
       </div>
     </div>
   );

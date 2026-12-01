@@ -7,6 +7,7 @@ import { Field, refreshSite, uploadImage } from "./shared";
 import { cropFace, cropFaceFromCutout, loadBitmap } from "@/lib/faceCrop";
 import { CONTACTS, EMPTY_CARD, hasTransparentBg } from "@/lib/cardMaker";
 import CardForm from "./CardForm";
+import { readCard } from "@/lib/cardRead";
 
 const EMPTY = { name: "", company: "", specialty: "", team: "", phone: "", phone2: "", email: "", card: "", face: "", sort: 0, active: true, leader_only: false, card_data: null };
 const COLS = Object.keys(EMPTY);
@@ -127,7 +128,10 @@ export default function MembersTab() {
         setLogo(null);
         setEdit((e) => ({ ...e, card_data: e.card_data && { fields: e.card_data.fields } }));
         await makeFace(file);
-        setStatus("명함을 올리고 얼굴을 자동으로 만들었습니다. 확인 후 '저장'을 눌러 주세요.");
+        const filled = await fillFromCard(file);
+        setStatus(filled.length
+          ? `명함을 올리고 ${filled.join("·")} 칸을 명함에서 읽어 채웠습니다. 틀린 글자가 있을 수 있으니 꼭 확인한 뒤 '등록'을 눌러 주세요.`
+          : "명함을 올리고 얼굴을 자동으로 만들었습니다. 확인 후 '등록'을 눌러 주세요.");
       } else {
         setFace(null);
         setStatus("얼굴 사진을 올렸습니다. '저장'을 눌러야 반영됩니다.");
@@ -135,6 +139,20 @@ export default function MembersTab() {
     } catch (err) {
       setStatus(`사진 올리기 실패: ${err.message}`);
     }
+  }
+
+  // 완성 명함의 글자를 읽어 빈칸만 채운다 (이미 적어 둔 칸은 건드리지 않음) → 채운 칸 이름들
+  async function fillFromCard(file) {
+    let got;
+    try { got = await readCard(file, setStatus); } catch { return []; }
+    const info = { name: "이름", company: "회사명", phone: "휴대폰", phone2: "휴대폰 2", email: "이메일" };
+    const more = Object.fromEntries(CONTACTS.filter(([k]) => !["M", "E"].includes(k)));
+    const empty = (v) => !String(v ?? "").trim();
+    const pick = (old, keys) => Object.fromEntries(keys.filter((k) => empty(old[k]) && got[k]).map((k) => [k, got[k]]));
+    const a = pick(edit, Object.keys(info)), b = pick(card, Object.keys(more));
+    setEdit((e) => ({ ...e, ...pick(e, Object.keys(info)) }));
+    setCard((c) => ({ ...c, ...pick(c, [...Object.keys(more), "company"]) }));
+    return [...Object.keys(a).map((k) => info[k]), ...Object.keys(b).map((k) => more[k])];
   }
 
   if (edit)
