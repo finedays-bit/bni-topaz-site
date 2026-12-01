@@ -8,6 +8,7 @@ import { cropFace, cropFaceFromCutout, loadBitmap } from "@/lib/faceCrop";
 import { CONTACTS, EMPTY_CARD, hasTransparentBg } from "@/lib/cardMaker";
 import CardForm from "./CardForm";
 import { readCard } from "@/lib/cardRead";
+import { powerTeams } from "@/lib/data";
 
 const EMPTY = { name: "", company: "", specialty: "", team: "", phone: "", phone2: "", email: "", card: "", face: "", sort: 0, active: true, leader_only: false, card_data: null };
 const COLS = Object.keys(EMPTY);
@@ -76,6 +77,13 @@ export default function MembersTab() {
     setRows(data);
   }
   useEffect(() => { load(); }, []);
+
+  // 파워팀 이름 — 설정에 저장된 것, 없으면 기본값
+  const [teams, setTeams] = useState(powerTeams);
+  useEffect(() => {
+    sb.from("settings").select("value").eq("key", "power_teams").maybeSingle()
+      .then(({ data }) => { if (Array.isArray(data?.value) && data.value.length) setTeams(data.value); });
+  }, []);
 
   const set = (k) => (v) => setEdit((e) => ({ ...e, [k]: v }));
 
@@ -173,8 +181,16 @@ export default function MembersTab() {
         </div>
         <Field label="주소" value={card.A} onChange={setC("A")} hint="명함에서 길면 자동으로 두 줄로 나뉩니다" />
         <div className="adm-grid">
-          <Field label="파워팀 (pt1~pt5, 없으면 비움)" value={edit.team} onChange={set("team")} />
           <Field label="순서 (작을수록 앞)" value={edit.sort} onChange={set("sort")} type="number" />
+        </div>
+        <div className="adm-field">
+          <span>파워팀 (눌러서 선택)</span>
+          <div className="admin-tabs adm-teams">
+            {[{ id: "", name: "없음" }, ...teams].map((t) => (
+              <button key={t.id} type="button" aria-pressed={(edit.team ?? "") === t.id} onClick={() => set("team")(t.id)}>{t.name}</button>
+            ))}
+            {edit.team && !teams.some((t) => t.id === edit.team) && <button type="button" aria-pressed="true">{edit.team}</button>}
+          </div>
         </div>
         <div className="adm-checks">
           <label><input type="checkbox" checked={edit.active} onChange={(e) => set("active")(e.target.checked)} /> 사이트에 표시</label>
