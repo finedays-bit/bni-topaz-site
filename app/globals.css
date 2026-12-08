@@ -674,3 +674,75 @@ a.edu-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(23, 
 .act-files li span { overflow-wrap: anywhere; }
 .act-files small { color: var(--ink-soft); }
 .act-file-btn { display: inline-block; cursor: pointer; }
+
+/* ── 121 후기 ─────────────────────────────── */
+.oto-write { max-width: 680px; margin: 24px auto 8px; }
+.oto-open { display: block; margin: 0 auto; font-size: 17px; padding: 14px 28px; }
+.oto-write-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.oto-write-head h2 { font-size: 20px; }
+.oto-close { font: inherit; font-size: 14px; border: 0; background: none; color: var(--ink-soft); cursor: pointer; text-decoration: underline; }
+.oto-form { display: grid; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 18px; }
+.oto-form > *, .oto-form label { min-width: 0; }
+.oto-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+.oto-form input:not([type="file"]), .oto-form select, .oto-form textarea {
+  width: 100%; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink);
+}
+.oto-form textarea { resize: vertical; line-height: 1.55; }
+.oto-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.oto-public { font-size: 13px; color: var(--ink-soft); background: var(--band); border-radius: 10px; padding: 10px 12px; }
+.oto-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.oto-inline { display: flex; gap: 6px; }
+.oto-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.oto-chip { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--accent-deep); cursor: pointer; white-space: nowrap; }
+.oto-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.oto-stages { border: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.oto-stages legend { font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+.oto-stage-pick { font: inherit; font-size: 14px; padding: 12px 6px; border-radius: 12px; border: 2px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.oto-stage-pick b { font-size: 18px; margin-right: 2px; }
+.oto-stage-pick.oto-stage-V[aria-pressed="true"] { border-color: #2b65c8; background: #eaf2fd; }
+.oto-stage-pick.oto-stage-C[aria-pressed="true"] { border-color: #1f8a5b; background: #e6f6ee; }
+.oto-stage-pick.oto-stage-P[aria-pressed="true"] { border-color: #b7791f; background: #fdf3e2; }
+.oto-photos { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+.oto-photos small { color: var(--ink-soft); font-weight: 400; }
+.oto-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.oto-thumbs figure { position: relative; width: 84px; height: 84px; }
+.oto-thumbs img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+.oto-thumbs figure button { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: var(--navy); color: #fff; cursor: pointer; line-height: 1; }
+.oto-add { width: 84px; height: 84px; display: grid !important; place-items: center; border: 2px dashed var(--line); border-radius: 10px; color: var(--accent); cursor: pointer; font-size: 13px !important; }
+.oto-err { color: var(--red); font-size: 14px; text-align: center; }
+
+.oto-filters { display: grid; justify-items: center; gap: 4px; margin-top: 28px; }
+.oto-filters select { font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); }
+.oto-filters .filters { margin: 8px 0 0; }
+
+.oto-list { max-width: 680px; margin: 18px auto 0; display: grid; gap: 16px; padding-bottom: 72px; }
+.oto-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 12px; }
+.oto-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.oto-pair { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.oto-person { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.oto-person img, .oto-noface { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex: none; }
+.oto-noface { display: grid; place-items: center; background: var(--band); color: var(--accent-deep); font-weight: 700; }
+.oto-person div { display: grid; line-height: 1.3; min-width: 0; }
+.oto-person b { font-size: 15px; }
+.oto-person small { font-size: 12px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.oto-shake { font-size: 20px; }
+.oto-stage { flex: none; font-size: 16px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: #fff; }
+.oto-stage small { font-size: 12px; font-weight: 500; }
+.oto-stage-V { background: #2b65c8; } .oto-stage-C { background: #1f8a5b; } .oto-stage-P { background: #b7791f; }
+.oto-stage-pick.oto-stage-V, .oto-stage-pick.oto-stage-C, .oto-stage-pick.oto-stage-P { background: #fff; }
+.oto-meta { font-size: 14px; color: var(--ink-soft); }
+.oto-body { display: grid; gap: 4px; }
+.oto-body dt { font-size: 12px; font-weight: 700; color: var(--accent); margin-top: 6px; }
+.oto-body dd { font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.oto-actions { justify-self: end; display: flex; gap: 6px; }
+.oto-pw { display: grid; gap: 8px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.oto-pw label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+.oto-pw input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.oto-hint { font-size: 12px; font-weight: 400; color: var(--ink-soft); }
+.oto-copy { font: inherit; font-size: 13px; border: 1px solid var(--line); background: #fff; color: var(--ink-soft); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+
+@media (max-width: 560px) {
+  .oto-row { grid-template-columns: 1fr; }
+  .oto-form { padding: 18px 14px; }
+  .oto-stage-pick { font-size: 13px; }
+}
