@@ -223,7 +223,17 @@ function WriteForm({ people, onDone, edit = null, editPw = "" }) {
 
   return (
     <form className="oto-form" onSubmit={submit}>
-      {!edit && <p className="oto-public">이 후기는 사이트를 방문하는 누구나 볼 수 있습니다. 상대 대표님이 공개를 원치 않는 내용은 빼고 적어 주세요.</p>}
+      {!edit && (
+        <div className="oto-public oto-howto">
+          <b>처음이세요? 이렇게 쓰시면 돼요</b>
+          <ol>
+            <li><b>나</b>와 <b>상대 멤버</b>를 고르세요. 다른 챕터 분이면 목록 맨 아래 <b>「다른 챕터 멤버 (직접 입력)」</b></li>
+            <li>인증샷을 올리고, 다른 챕터 분이면 <b>「사진에서 얼굴 찾기」</b>로 얼굴을 넣을 수 있어요</li>
+            <li><b>비밀번호</b>(숫자 4자리 이상)는 나중에 고칠 때 써요. 꼭 기억해 두세요</li>
+          </ol>
+          <small>이 후기는 누구나 볼 수 있어요. 상대 대표님이 공개를 원치 않는 내용은 빼고 적어 주세요. · <a href="/guide#oto">자세한 방법 →</a></small>
+        </div>
+      )}
 
       <div className="oto-row">
         <label>1. 일시 *<input type="date" name="metOn" required defaultValue={edit?.met_on ?? todayKST()} max={todayKST()} /></label>
