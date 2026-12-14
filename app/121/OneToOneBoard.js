@@ -38,11 +38,22 @@ async function upload(file) {
   return { url: sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl, path };
 }
 
-// 다른 챕터(외부) 멤버는 얼굴 자리에 BNI 로고
-function Person({ p, name, field, ext = false, chapter = "" }) {
+// 인증샷에서 잘라 낸 얼굴 사진 올리기 (photos/faces/…)
+async function uploadFace(blob) {
+  const sb = supabaseBrowser();
+  const path = `photos/faces/${todayKST().slice(0, 7)}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", upsert: false });
+  if (error) throw new Error("얼굴 사진을 올리지 못했습니다. 잠시 후 다시 시도해 주세요.");
+  return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+// 다른 챕터(외부) 멤버: 인증샷에서 고른 얼굴이 있으면 얼굴 + 작은 BNI 배지, 없으면 BNI 로고
+function Person({ p, name, field, ext = false, chapter = "", face = "" }) {
   return (
     <div className="oto-person">
-      {ext ? <span className="oto-extface"><img src="/brand/bni-logo.png" alt="BNI" /></span>
+      {ext ? (face
+        ? <span className="oto-extpic"><img src={face} alt="" loading="lazy" /><img className="oto-extbadge" src="/brand/bni-logo.png" alt="BNI" /></span>
+        : <span className="oto-extface"><img src="/brand/bni-logo.png" alt="BNI" /></span>)
         : p?.face ? <img src={p.face} alt="" loading="lazy" /> : <span className="oto-noface">{name?.[0]}</span>}
       <div><b>{name}</b><small>{ext ? [chapter || "타 챕터", field].filter(Boolean).join(" · ") : field}</small></div>
     </div>
@@ -93,7 +104,7 @@ function ReviewCard({ r, people, onSaved }) {
         <div className="oto-pair">
           <Person p={find(r.writer)} name={r.writer} field={r.writer_field} />
           <span className="oto-shake" aria-label="와">🤝</span>
-          <Person p={r.partner_ext ? null : find(r.partner)} name={r.partner} field={r.partner_field} ext={!!r.partner_ext} chapter={r.partner_chapter} />
+          <Person p={r.partner_ext ? null : find(r.partner)} name={r.partner} field={r.partner_field} ext={!!r.partner_ext} chapter={r.partner_chapter} face={r.partner_face} />
         </div>
         <span className={`oto-stage oto-stage-${r.stage}`} title={stage?.en}>{r.stage} <small>{stage?.label}</small></span>
       </header>
@@ -134,6 +145,23 @@ function WriteForm({ people, onDone, edit = null, editPw = "" }) {
   const [extChapter, setExtChapter] = useState(edit?.partner_ext ? edit.partner_chapter ?? "" : "");
   const [extField, setExtField] = useState(edit?.partner_ext ? edit.partner_field ?? "" : "");
   const ext = partner === OTHER;
+  // 상대 얼굴 (다른 챕터 멤버만): 이미 저장된 주소 또는 새로 고른 얼굴
+  const [face, setFace] = useState(edit?.partner_ext ? edit.partner_face ?? "" : ""); // 저장된 주소
+  const [pick, setPick] = useState(null);        // 새로 고른 얼굴 { preview, blob }
+  const [cands, setCands] = useState(null);      // 찾은 얼굴 후보들
+  const [finding, setFinding] = useState(false);
+  const [consent, setConsent] = useState(false);
+
+  async function findFace() {
+    setFinding(true); setErr(""); setCands(null);
+    try {
+      const { findFaces } = await import("@/lib/faceFind");
+      const found = await findFaces(photos.map((p) => p.url));
+      setCands(found);
+      if (found.length === 1) setPick(found[0]);
+    } catch (x) { setErr(x.message); }
+    setFinding(false);
+  }
   const [stage, setStage] = useState(edit?.stage ?? "");
   const [place, setPlace] = useState(edit?.place ?? "");
   const [promise, setPromise] = useState(edit?.promise ?? "");
@@ -162,13 +190,15 @@ function WriteForm({ people, onDone, edit = null, editPw = "" }) {
     const f = new FormData(e.currentTarget);
     setBusy("send"); setErr("");
     try {
+      if (ext && pick && !consent) throw new Error("상대 대표님 얼굴 사진을 쓰려면 사용 동의 칸에 체크해 주세요.");
+      const partnerFace = ext ? (pick ? await uploadFace(pick.blob) : face) : "";
       const res = await fetch("/api/121", {
         method: edit ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: edit?.id, password: edit ? editPw : pw,
           metOn: f.get("metOn"), place, writer, stage,
-          partner: ext ? extName.trim() : partner, partnerExt: ext, partnerChapter: extChapter.trim(), partnerField: extField.trim(),
+          partner: ext ? extName.trim() : partner, partnerExt: ext, partnerChapter: extChapter.trim(), partnerField: extField.trim(), partnerFace,
           business: f.get("business"), referral: f.get("referral"), promise,
           photos, website: f.get("website"),
         }),
@@ -181,7 +211,7 @@ function WriteForm({ people, onDone, edit = null, editPw = "" }) {
         id: edit ? edit.id : typeof data.id === "number" ? data.id : `new-${Date.now()}`,
         met_on: f.get("metOn"), place, writer, writer_field: edit ? edit.writer_field : wp?.field ?? "",
         partner: ext ? extName.trim() : partner, partner_field: ext ? extField.trim() : pp?.field ?? "",
-        partner_ext: ext, partner_chapter: ext ? extChapter.trim() : "", stage,
+        partner_ext: ext, partner_chapter: ext ? extChapter.trim() : "", partner_face: partnerFace, stage,
         business: String(f.get("business")).trim(), referral: String(f.get("referral")).trim(), promise: promise.trim(), photos,
       });
     } catch (x) { setErr(x.message); setBusy(""); }
@@ -266,6 +296,36 @@ function WriteForm({ people, onDone, edit = null, editPw = "" }) {
           )}
         </div>
       </div>
+
+      {ext && (
+        <div className="oto-faceset">
+          <span>상대 얼굴 사진 <small className="oto-hint">인증샷에서 {extName.trim() || "상대"} 님 얼굴을 찾아 동그랗게 넣어 드려요 · 안 넣으면 BNI 로고</small></span>
+          <div className="oto-facerow">
+            <span className="oto-person">
+              {pick || face
+                ? <span className="oto-extpic oto-extpic-lg"><img src={pick?.preview || face} alt="고른 얼굴" /><img className="oto-extbadge" src="/brand/bni-logo.png" alt="BNI" /></span>
+                : <span className="oto-extface oto-extpic-lg"><img src="/brand/bni-logo.png" alt="BNI" /></span>}
+            </span>
+            <button type="button" className="oto-chip" onClick={findFace} disabled={finding || !photos.length}>
+              {finding ? "얼굴 찾는 중…" : !photos.length ? "사진을 먼저 올려 주세요" : "👤 사진에서 얼굴 찾기"}
+            </button>
+            {(pick || face) && <button type="button" className="oto-chip" onClick={() => { setPick(null); setFace(""); }}>얼굴 빼기</button>}
+          </div>
+          {cands && (cands.length ? (
+            <>
+              <p className="oto-hint">{cands.length > 1 ? `얼굴 ${cands.length}개를 찾았어요. ${extName.trim() || "상대"} 님 얼굴을 눌러 주세요.` : "이 얼굴로 넣을게요. 아니면 '얼굴 빼기'를 눌러 주세요."}</p>
+              <div className="oto-cands">
+                {cands.map((c, i) => (
+                  <button type="button" key={i} aria-pressed={pick === c} onClick={() => setPick(c)}><img src={c.preview} alt={`얼굴 후보 ${i + 1}`} /></button>
+                ))}
+              </div>
+            </>
+          ) : <p className="oto-hint">얼굴을 찾지 못했어요. 정면에 가깝고 얼굴이 크게 나온 사진을 올려 보세요. (그대로 두면 BNI 로고가 들어가요)</p>)}
+          {pick && (
+            <label className="oto-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> {extName.trim() || "상대"} 님께 얼굴 사진을 후기에 써도 된다고 동의받았어요</label>
+          )}
+        </div>
+      )}
 
       {!edit && (
         <label>비밀번호 * <small className="oto-hint">나중에 이 후기를 고칠 때 씁니다 · 숫자 4자리 이상 · 전화번호 뒷자리·생일은 피해 주세요</small>

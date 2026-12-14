@@ -744,6 +744,19 @@ a.edu-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(23, 
 /* 다른 챕터(외부) 멤버: 얼굴 자리에 BNI 로고, 직접 입력 칸 3개 */
 .oto-extface { width: 42px; height: 42px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #fff; border: 1px solid var(--line); }
 .oto-person .oto-extface img { width: 30px; height: auto; border-radius: 0; object-fit: contain; }
+.oto-extpic { position: relative; width: 42px; height: 42px; flex: none; }
+.oto-person .oto-extpic > img:first-child { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.oto-person .oto-extpic .oto-extbadge { position: absolute; right: -6px; bottom: -3px; width: 24px; height: auto; border-radius: 4px; background: #fff; padding: 1px 2px; box-shadow: 0 0 0 1px var(--line); }
+.oto-person .oto-extpic-lg { width: 64px; height: 64px; }
+.oto-person .oto-extpic-lg.oto-extface img { width: 44px; }
+.oto-faceset { display: grid; gap: 8px; font-size: 14px; font-weight: 500; }
+.oto-facerow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.oto-cands { display: flex; gap: 10px; flex-wrap: wrap; }
+.oto-cands button { padding: 0; border: 3px solid transparent; border-radius: 50%; background: none; cursor: pointer; line-height: 0; }
+.oto-cands button[aria-pressed="true"] { border-color: var(--accent, #c8102e); }
+.oto-cands img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+.oto-form label.oto-consent { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.oto-form .oto-consent input { width: auto; flex: none; margin: 0; }
 .oto-ext { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; }
 
 @media (max-width: 560px) {

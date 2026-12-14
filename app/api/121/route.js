@@ -49,6 +49,8 @@ async function fields(body) {
     p_partner_field: field(partner),
     p_partner_ext: ext,
     p_partner_chapter: ext ? clean(body.partnerChapter, 40) : "",
+    // 다른 챕터 멤버 얼굴(인증샷에서 잘라 낸 것) — 우리 보관함 주소만
+    p_partner_face: ext && typeof body.partnerFace === "string" && body.partnerFace.startsWith(`${photoBase}faces/`) ? body.partnerFace.slice(0, 400) : "",
     p_stage: ["V", "C", "P"].includes(body.stage) ? body.stage : null,
     p_business: clean(body.business, 300),
     p_referral: clean(body.referral, 1000),
