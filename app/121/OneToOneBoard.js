@@ -9,7 +9,8 @@ import PhotoSlider from "../activity/PhotoSlider";
 const BUCKET = "onetoone";
 const MAX_PHOTOS = 6;
 const todayKST = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-const PROMISE_CHIPS = ["소개 연결", "비지터 추천", "BNI Connect 등록", "다음 121 약속"];
+const OTHER = "__other__";
+const PROMISE_CHIPS =["소개 연결", "비지터 추천", "BNI Connect 등록", "다음 121 약속"];
 
 // 사진은 올리기 전에 긴 변 1600px JPEG로 줄인다 (휴대폰 원본 10MB → 0.5MB 안팎)
 async function shrink(file) {
@@ -37,11 +38,13 @@ async function upload(file) {
   return { url: sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl, path };
 }
 
-function Person({ p, name, field }) {
+// 다른 챕터(외부) 멤버는 얼굴 자리에 BNI 로고
+function Person({ p, name, field, ext = false, chapter = "" }) {
   return (
     <div className="oto-person">
-      {p?.face ? <img src={p.face} alt="" loading="lazy" /> : <span className="oto-noface">{name?.[0]}</span>}
-      <div><b>{name}</b><small>{field}</small></div>
+      {ext ? <span className="oto-extface"><img src="/brand/bni-logo.png" alt="BNI" /></span>
+        : p?.face ? <img src={p.face} alt="" loading="lazy" /> : <span className="oto-noface">{name?.[0]}</span>}
+      <div><b>{name}</b><small>{ext ? [chapter || "타 챕터", field].filter(Boolean).join(" · ") : field}</small></div>
     </div>
   );
 }
@@ -90,7 +93,7 @@ function ReviewCard({ r, people, onSaved }) {
         <div className="oto-pair">
           <Person p={find(r.writer)} name={r.writer} field={r.writer_field} />
           <span className="oto-shake" aria-label="와">🤝</span>
-          <Person p={find(r.partner)} name={r.partner} field={r.partner_field} />
+          <Person p={r.partner_ext ? null : find(r.partner)} name={r.partner} field={r.partner_field} ext={!!r.partner_ext} chapter={r.partner_chapter} />
         </div>
         <span className={`oto-stage oto-stage-${r.stage}`} title={stage?.en}>{r.stage} <small>{stage?.label}</small></span>
       </header>
@@ -125,7 +128,12 @@ function ReviewCard({ r, people, onSaved }) {
 
 function WriteForm({ people, onDone, edit = null, editPw = "" }) {
   const [writer, setWriter] = useState(edit?.writer ?? "");
-  const [partner, setPartner] = useState(edit?.partner ?? "");
+  const [partner, setPartner] = useState(edit?.partner_ext ? OTHER : edit?.partner ?? "");
+  // 다른 챕터 멤버 직접 입력 (초대장의 '그 외 멤버'와 같은 방식)
+  const [extName, setExtName] = useState(edit?.partner_ext ? edit.partner : "");
+  const [extChapter, setExtChapter] = useState(edit?.partner_ext ? edit.partner_chapter ?? "" : "");
+  const [extField, setExtField] = useState(edit?.partner_ext ? edit.partner_field ?? "" : "");
+  const ext = partner === OTHER;
   const [stage, setStage] = useState(edit?.stage ?? "");
   const [place, setPlace] = useState(edit?.place ?? "");
   const [promise, setPromise] = useState(edit?.promise ?? "");
@@ -159,7 +167,8 @@ function WriteForm({ people, onDone, edit = null, editPw = "" }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: edit?.id, password: edit ? editPw : pw,
-          metOn: f.get("metOn"), place, writer, partner, stage,
+          metOn: f.get("metOn"), place, writer, stage,
+          partner: ext ? extName.trim() : partner, partnerExt: ext, partnerChapter: extChapter.trim(), partnerField: extField.trim(),
           business: f.get("business"), referral: f.get("referral"), promise,
           photos, website: f.get("website"),
         }),
@@ -171,7 +180,8 @@ function WriteForm({ people, onDone, edit = null, editPw = "" }) {
         ...edit,
         id: edit ? edit.id : typeof data.id === "number" ? data.id : `new-${Date.now()}`,
         met_on: f.get("metOn"), place, writer, writer_field: edit ? edit.writer_field : wp?.field ?? "",
-        partner, partner_field: pp?.field ?? "", stage,
+        partner: ext ? extName.trim() : partner, partner_field: ext ? extField.trim() : pp?.field ?? "",
+        partner_ext: ext, partner_chapter: ext ? extChapter.trim() : "", stage,
         business: String(f.get("business")).trim(), referral: String(f.get("referral")).trim(), promise: promise.trim(), photos,
       });
     } catch (x) { setErr(x.message); setBusy(""); }
@@ -204,9 +214,18 @@ function WriteForm({ people, onDone, edit = null, editPw = "" }) {
         <label>상대 멤버 *
           <select required value={partner} onChange={(e) => setPartner(e.target.value)}>
             <option value="">멤버 선택</option>{opts(writer)}
+            <option value={OTHER}>다른 챕터 멤버 (직접 입력)</option>
           </select>
         </label>
       </div>
+
+      {ext && (
+        <div className="oto-ext">
+          <label>상대 이름 *<input required value={extName} onChange={(e) => setExtName(e.target.value)} maxLength={40} placeholder="예: 홍길동" autoFocus={!edit} /></label>
+          <label>챕터<input value={extChapter} onChange={(e) => setExtChapter(e.target.value)} maxLength={40} placeholder="예: 하모니챕터" /></label>
+          <label>업종<input value={extField} onChange={(e) => setExtField(e.target.value)} maxLength={80} placeholder="예: 세무사" /></label>
+        </div>
+      )}
 
       <fieldset className="oto-stages">
         <legend>단계 *</legend>
@@ -280,7 +299,7 @@ export default function OneToOneBoard({ people, initial }) {
   const [stage, setStage] = useState("");
 
   const shown = useMemo(
-    () => reviews.filter((r) => (!who || r.writer === who || r.partner === who) && (!stage || r.stage === stage)),
+    () => reviews.filter((r) => (!who || r.writer === who || (!r.partner_ext && r.partner === who)) && (!stage || r.stage === stage)),
     [reviews, who, stage]
   );
   const count = (id) => reviews.filter((r) => r.stage === id).length;

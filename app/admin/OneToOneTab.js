@@ -39,12 +39,13 @@ export default function OneToOneTab() {
   };
 
   async function save() {
-    if (!r.writer || !r.partner || r.writer === r.partner) return setMsg("진행 멤버 두 분을 골라 주세요.");
+    if (!r.writer || !r.partner.trim() || r.writer === r.partner.trim()) return setMsg("진행 멤버 두 분을 골라 주세요.");
     if (!r.met_on) return setMsg("일시를 넣어 주세요.");
     if (!r.business.trim() || !r.referral.trim() || !r.promise.trim()) return setMsg("3·4·5번을 모두 채워 주세요.");
     setBusy(true); setMsg("저장 중…");
     const row = {
-      met_on: r.met_on, place: r.place.trim(), writer: r.writer, writer_field: r.writer_field.trim(), partner: r.partner, partner_field: r.partner_field.trim(),
+      met_on: r.met_on, place: r.place.trim(), writer: r.writer, writer_field: r.writer_field.trim(), partner: r.partner.trim(), partner_field: r.partner_field.trim(),
+      partner_ext: !!r.partner_ext, partner_chapter: r.partner_ext ? (r.partner_chapter ?? "").trim() : "",
       stage: r.stage, business: r.business.trim(), referral: r.referral.trim(), promise: r.promise.trim(), photos: r.photos, published: r.published,
     };
     const { error } = await sb.from("one_to_ones").update(row).eq("id", r.id);
@@ -85,8 +86,13 @@ export default function OneToOneTab() {
           <select value={r.writer} onChange={(e) => setR({ ...r, writer: e.target.value, writer_field: fieldOf(e.target.value) || r.writer_field })}>{opts(r.writer, r.partner)}</select></label>
         <label className="adm-field"><span>나의 업종</span><input value={r.writer_field} maxLength={80} onChange={(e) => set("writer_field")(e.target.value)} /></label>
         <label className="adm-field"><span>상대 멤버</span>
-          <select value={r.partner} onChange={(e) => setR({ ...r, partner: e.target.value, partner_field: fieldOf(e.target.value) || r.partner_field })}>{opts(r.partner, r.writer)}</select></label>
+          {r.partner_ext
+            ? <input value={r.partner} maxLength={40} placeholder="다른 챕터 멤버 이름" onChange={(e) => set("partner")(e.target.value)} />
+            : <select value={r.partner} onChange={(e) => setR({ ...r, partner: e.target.value, partner_field: fieldOf(e.target.value) || r.partner_field })}>{opts(r.partner, r.writer)}</select>}</label>
         <label className="adm-field"><span>상대 업종</span><input value={r.partner_field} maxLength={80} onChange={(e) => set("partner_field")(e.target.value)} /></label>
+        <label className="adm-check"><input type="checkbox" checked={!!r.partner_ext}
+          onChange={(e) => setR({ ...r, partner_ext: e.target.checked, partner: "", partner_chapter: e.target.checked ? r.partner_chapter : "" })} /> 상대가 다른 챕터 멤버 (직접 입력 · BNI 로고로 표시)</label>
+        {r.partner_ext && <label className="adm-field"><span>상대 챕터</span><input value={r.partner_chapter} maxLength={40} placeholder="예: 하모니챕터" onChange={(e) => set("partner_chapter")(e.target.value)} /></label>}
       </div>
       <div className="filters" style={{ justifyContent: "flex-start", margin: "4px 0 12px" }}>
         {STAGES.map((s) => (
@@ -127,8 +133,8 @@ export default function OneToOneTab() {
           <tbody>
             {list.map((x) => (
               <tr key={x.id} className={x.published ? "" : "adm-off"}
-                onClick={() => { setR({ ...x, place: x.place ?? "", photos: x.photos ?? [], _photos0: x.photos ?? [] }); setMsg(""); }}>
-                <td>{x.met_on}</td><td>{x.writer} ↔ {x.partner}</td><td>{x.stage} {stageLabel(x.stage)}</td>
+                onClick={() => { setR({ ...x, place: x.place ?? "", partner_chapter: x.partner_chapter ?? "", photos: x.photos ?? [], _photos0: x.photos ?? [] }); setMsg(""); }}>
+                <td>{x.met_on}</td><td>{x.writer} ↔ {x.partner}{x.partner_ext ? ` (${x.partner_chapter || "타 챕터"})` : ""}</td><td>{x.stage} {stageLabel(x.stage)}</td>
                 <td>{x.photos?.length ?? 0}장</td><td>{x.published ? "공개" : "숨김"}</td>
               </tr>
             ))}

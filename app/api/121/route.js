@@ -32,7 +32,11 @@ async function fields(body) {
   const byName = new Map((await getMembers()).map((m) => [m.name, m]));
   const field = (m) => clean(m?.specialty || m?.company, 80);
   const writer = byName.get(clean(body.writer, 40));
-  const partner = byName.get(clean(body.partner, 40));
+  // 상대: 멤버 목록에서 고르거나, 다른 챕터 멤버면 직접 입력(이름·챕터·업종)
+  const ext = body.partnerExt === true;
+  const partner = ext
+    ? (clean(body.partner, 40) ? { name: clean(body.partner, 40), specialty: clean(body.partnerField, 80) } : null)
+    : byName.get(clean(body.partner, 40));
   const photoBase = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/onetoone/photos/`;
   const photos = (Array.isArray(body.photos) ? body.photos : [])
     .filter((p) => typeof p?.url === "string" && p.url.startsWith(photoBase) && typeof p?.path === "string")
@@ -43,13 +47,15 @@ async function fields(body) {
     p_place: clean(body.place, 80),
     p_partner: partner?.name ?? null,
     p_partner_field: field(partner),
+    p_partner_ext: ext,
+    p_partner_chapter: ext ? clean(body.partnerChapter, 40) : "",
     p_stage: ["V", "C", "P"].includes(body.stage) ? body.stage : null,
     p_business: clean(body.business, 300),
     p_referral: clean(body.referral, 1000),
     p_promise: clean(body.promise, 1000),
     p_photos: photos,
   };
-  if (!v.p_partner) return { error: "상대 멤버를 멤버 목록에서 골라 주세요." };
+  if (!v.p_partner) return { error: ext ? "상대 멤버 이름을 적어 주세요." : "상대 멤버를 멤버 목록에서 골라 주세요." };
   if (!v.p_met_on) return { error: "일시를 달력에서 골라 주세요. (오늘 이후 날짜는 고를 수 없어요)" };
   if (!v.p_stage) return { error: "단계(V·C·P)를 골라 주세요." };
   if (!v.p_business || !v.p_referral || !v.p_promise) return { error: "후기 3·4·5번을 모두 채워 주세요." };
